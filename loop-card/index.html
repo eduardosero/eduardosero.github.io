@@ -184,7 +184,7 @@ function setMode(m){mode=m;$('mManual').setAttribute('aria-pressed',m==='manual'
 $('mManual').onclick=function(){setMode('manual')};$('mAtomic').onclick=function(){setMode('atomic')};
 function fit(){var k=Math.min(innerWidth/640,innerHeight/480);$('stage').style.transform='scale('+k+')'}
 addEventListener('resize',fit);fit();
-reset();while(!built())buildStep();render();
+reset();
 })();
 </script>
 </body>
