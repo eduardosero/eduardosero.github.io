@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anatomy of a loop</title>
+<meta name="description" content="Build a 3x loop one step at a time, then unwind it. Or do each in a single atomic transaction.">
+<meta name="twitter:card" content="player">
+<meta name="twitter:site" content="@eduardosero7">
+<meta name="twitter:title" content="Anatomy of a loop">
+<meta name="twitter:description" content="Build a 3x loop one step at a time, then unwind it. Or do each in a single atomic transaction.">
+<meta name="twitter:player" content="https://eduardosero.github.io/loop-card/">
+<meta name="twitter:player:width" content="640">
+<meta name="twitter:player:height" content="480">
+<meta name="twitter:image" content="https://eduardosero.github.io/loop-card/poster.png">
+<meta property="og:title" content="Anatomy of a loop">
+<meta property="og:description" content="Build a 3x loop one step at a time, then unwind it. Or do each in a single atomic transaction.">
+<meta property="og:image" content="https://eduardosero.github.io/loop-card/poster.png">
+<meta property="og:url" content="https://eduardosero.github.io/loop-card/">
+<style>
+@font-face{font-family:Delight;src:url("https://cdn.prod.website-files.com/6a27db0f50c8c19360c9370d/6a2809abea3e7f4f84155e82_delight-regular.otf") format("opentype");font-weight:400;font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#f4f4f4;font-family:Delight,Arial,sans-serif;color:#1b1a1a;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;user-select:none}
+#fit{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{flex:0 0 auto;width:640px;height:480px;transform-origin:center center;background:#f4f4f4;padding:22px 26px;display:flex;flex-direction:column}
+.lbl{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:#393638}
+.top{display:flex;justify-content:flex-end;align-items:center;padding-bottom:12px;border-bottom:1px solid #d3d3d4}
+.top svg{display:block}
+.main{flex:1 1 0%;display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;padding-top:16px;min-height:0}
+.left{display:flex;flex-direction:column;gap:14px;min-height:0}
+h1{margin:0;font-size:32px;line-height:110%;font-weight:400;letter-spacing:-.3px}
+.grp{display:flex;flex-direction:column;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #1b1a1a;border-radius:8px;padding:3px;gap:3px}
+.seg button{font:inherit;font-size:15px;line-height:1;padding:12px 0;border:0;border-radius:4px;cursor:pointer;background:transparent;color:#1b1a1a;transition:background .3s,color .3s}
+.seg button[aria-pressed=true]{background:#1b1a1a;color:#f4f4f4}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{font:inherit;font-size:15px;line-height:1;padding:0 10px;height:44px;border-radius:8px;border:1px solid #1b1a1a;cursor:pointer;background:transparent;color:#1b1a1a;transition:background .25s cubic-bezier(.455,.03,.515,.955),color .25s,border-color .25s}
+.btn.exe{grid-column:1/-1;background:#ff5b30;border-color:#ff5b30}
+.btn.rst{background:#65a5d5;border-color:#65a5d5}
+.btn:hover{background:#1b1a1a;border-color:#1b1a1a;color:#f4f4f4}
+.btn:disabled{opacity:.6;pointer-events:none}
+.btn[hidden]{display:none}
+button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.note{font-size:13px;line-height:140%;color:#393638;margin:0;margin-top:auto}
+.right{display:flex;flex-direction:column;min-width:0;min-height:0}
+.stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;padding-bottom:12px;border-bottom:1px solid #d3d3d4}
+.v{font-size:30px;line-height:1;letter-spacing:-.5px;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v.hot{color:#ff5b30;font-size:40px;margin-top:2px}
+.row{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 5px}
+.amt{font-size:13px;font-variant-numeric:tabular-nums}
+.track{position:relative;height:24px;background:#ebebeb;display:flex;overflow:hidden;border-radius:4px}
+.sg{height:100%;transition:width .5s cubic-bezier(.455,.03,.515,.955);border-right:1px solid #f4f4f4}
+.sg.c0{background:#1b1a1a}.sg.c{background:#ff5b30}.sg.d{background:#65a5d5}
+.cap{position:absolute;top:0;bottom:0;border-left:1.5px dashed #393638}
+.scale{position:relative;height:16px;font-size:11px;color:#393638;margin-top:5px;border-top:1px solid #1b1a1a}
+.scale span{position:absolute;top:3px;transform:translateX(-50%)}
+.key{display:flex;gap:12px;font-size:11px;color:#393638;margin-top:8px}
+.key i{display:inline-block;width:9px;height:9px;margin-right:4px}
+.log{flex:1 1 0%;min-height:0;margin-top:10px;border-top:1px solid #d3d3d4;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+.log ol{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:6px;padding:5px 0;border-bottom:1px solid #ebebeb;font-size:13px;line-height:1.3}
+.log li .n{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:#393638;padding-top:2px}
+.log li.top-up span:last-child{color:#ff5b30}
+.log li.div{display:block;font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:#393638;border-bottom:1px solid #1b1a1a;padding-top:8px}
+.log li.bundle{display:block;border:1px solid #ff5b30;border-radius:6px;padding:7px 8px;margin-top:6px}
+.log li.bundle b{font-weight:400;display:inline-block;background:#ff5b30;padding:2px 6px;margin-bottom:4px;font-size:12px}
+.log li.bundle span{display:block;color:#393638;font-size:12px;padding:1px 0}
+.log li.bundle span.on{color:#1b1a1a}
+.log li.empty{display:block;color:#393638;border:0}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="fit"><div id="stage">
+<div class="top"><svg xmlns="http://www.w3.org/2000/svg" width="58" height="18" viewBox="0 0 77 24" fill="none" role="img" aria-label="Corda" style="color:#1b1a1a"><path fill-rule="evenodd" clip-rule="evenodd" d="M58.1681 23.5508H53.2683L53.1729 20.6951C52.6214 21.7861 51.8366 22.6096 50.8184 23.1658C49.8215 23.7219 48.6867 24 47.414 24C46.2898 24 45.2611 23.786 44.3278 23.3582C43.4157 22.909 42.6309 22.2888 41.9733 21.4973C41.337 20.6845 40.8385 19.7112 40.478 18.5775C40.1174 17.4438 39.9371 16.1818 39.9371 14.7914C39.9371 13.4011 40.1174 12.139 40.478 11.0054C40.8385 9.87168 41.337 8.90907 41.9733 8.11762C42.6309 7.3048 43.4157 6.68451 44.3278 6.25671C45.2611 5.80751 46.2898 5.58289 47.414 5.58289C48.6867 5.58289 49.8003 5.86097 50.7548 6.41711C51.7305 6.97326 52.4941 7.76471 53.0456 8.79144V0H58.1681V23.5508ZM49.0685 9.85025C47.8595 9.85025 46.9261 10.278 46.2686 11.1337C45.611 11.9893 45.2823 13.1978 45.2823 14.7593C45.2823 16.3422 45.611 17.5722 46.2686 18.4492C46.9473 19.3048 47.8913 19.7326 49.1003 19.7326C50.3093 19.7326 51.2533 19.2941 51.932 18.4171C52.6108 17.5401 52.9502 16.3208 52.9502 14.7593C52.9502 13.2192 52.6108 12.0214 51.932 11.1658C51.2533 10.2888 50.2988 9.85026 49.0685 9.85025Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M68.7276 5.58289C71.379 5.58289 73.4152 6.21391 74.8364 7.47593C76.2788 8.71657 77 10.5455 77 12.9626V23.5508H72.1002L72.0048 21.0802C71.4533 21.9144 70.626 22.6096 69.523 23.1658C68.4413 23.7219 67.1686 24 65.705 24C64.9414 24 64.2096 23.9037 63.5096 23.7112C62.8097 23.54 62.1839 23.262 61.6324 22.8769C61.1022 22.4919 60.6673 21.9893 60.3279 21.369C60.0098 20.7486 59.8507 20 59.8507 19.123C59.8507 17.6043 60.3597 16.4385 61.3779 15.6257C62.4172 14.7914 63.9444 14.1818 65.9595 13.7967L71.8775 12.6738V12.5455C71.8775 11.5187 71.6017 10.7487 71.0502 10.2353C70.4987 9.72195 69.7245 9.4652 68.7276 9.4652C67.667 9.4652 66.8822 9.74328 66.3731 10.2994C65.8641 10.8342 65.5565 11.5829 65.4505 12.5455H60.1052C60.2113 11.3476 60.487 10.3208 60.9325 9.4652C61.3991 8.58821 62.0036 7.86093 62.746 7.2834C63.5096 6.70586 64.3899 6.27807 65.3868 6C66.4049 5.72193 67.5185 5.58289 68.7276 5.58289ZM67.6458 16.2352C66.7974 16.4064 66.1822 16.6524 65.8004 16.9732C65.4186 17.2941 65.2277 17.7326 65.2277 18.2888C65.2277 18.9091 65.4399 19.3797 65.8641 19.7005C66.3095 20 66.9352 20.1497 67.7413 20.1497C68.9927 20.1497 69.9896 19.7861 70.732 19.0588C71.4956 18.3101 71.8775 17.2941 71.8775 16.0107V15.369L67.6458 16.2352Z" fill="currentColor"/><path d="M9.20808 5.6026C10.4484 5.6026 11.5731 5.77272 12.5822 6.11294C13.0814 6.27781 13.551 6.47764 13.991 6.71242C13.2588 7.10283 12.6105 7.58344 12.0461 8.15425C11.482 8.70988 11.0069 9.35034 10.6209 10.0757C10.2092 9.92168 9.74875 9.84473 9.2396 9.84473C7.97823 9.84473 7.00067 10.2806 6.30692 11.1524C5.63418 12.0242 5.29782 13.215 5.29782 14.7247C5.29782 16.2557 5.63419 17.4677 6.30692 18.3608C7.00067 19.2326 7.97822 19.6685 9.2396 19.6685C9.75184 19.6685 10.2132 19.5942 10.6238 19.4456C11.0092 20.1732 11.4833 20.8216 12.0461 21.3909C12.6112 21.9474 13.2605 22.4188 13.9939 22.8051C13.5635 23.0335 13.1034 23.2319 12.6138 23.4003C11.5836 23.7405 10.4484 23.9107 9.20808 23.9107C7.82057 23.9107 6.55918 23.6874 5.42395 23.2409C4.2887 22.7943 3.32165 22.1776 2.52278 21.3909C1.72391 20.5828 1.10371 19.6154 0.662227 18.4884C0.220749 17.3402 2.46474e-06 16.0856 0 14.7247C0 13.3639 0.220747 12.1199 0.662227 10.993C1.10371 9.86598 1.72391 8.90909 2.52278 8.12233C3.32165 7.31432 4.28871 6.69766 5.42395 6.27239C6.55918 5.82586 7.82057 5.6026 9.20808 5.6026Z" fill="currentColor"/><path d="M32.9789 9.75402C33.3395 8.44921 33.8803 7.508 34.6015 6.93046C35.3227 6.33154 36.256 6.03206 37.4014 6.03205H39.2468V11.4225H37.2423C35.8 11.4225 34.7712 11.7219 34.1561 12.3208C33.541 12.8984 33.2334 13.8396 33.2334 15.1444V23.5508H27.9518V6.03205H32.8516L32.9789 9.75402Z" fill="currentColor"/><path d="M18.763 9.84473C20.0243 9.84473 20.9915 10.2912 21.6642 11.1843C22.3369 12.0561 22.6733 13.2469 22.6733 14.7566C22.6733 16.2876 22.3369 17.489 21.6642 18.3608C20.9915 19.2326 20.0243 19.6685 18.763 19.6685C18.2435 19.6685 17.7722 19.5946 17.349 19.4467C16.7446 19.2356 16.2383 18.8736 15.8303 18.3608C15.44 17.855 15.163 17.2384 14.9991 16.5108C14.8805 15.9842 14.8212 15.3994 14.8212 14.7566C14.8212 14.0352 14.898 13.3867 15.0516 12.811C15.2195 12.1818 15.479 11.6396 15.8303 11.1843C16.2369 10.6609 16.7411 10.2908 17.3427 10.0742C17.7675 9.92118 18.2409 9.84473 18.763 9.84473Z" fill="currentColor"/></svg></div>
+<div class="main">
+<div class="left">
+<h1>Anatomy of a loop</h1>
+<div class="grp"><div class="lbl">Mode</div>
+<div class="seg" role="group" aria-label="Mode"><button id="mManual" aria-pressed="true">Manual</button><button id="mAtomic" aria-pressed="false">Atomic</button></div></div>
+<div class="btns">
+<button class="btn exe" id="go">Next step</button>
+<button class="btn" id="auto">Play to 3x</button>
+<button class="btn rst" id="reset">Reset</button>
+</div>
+<p class="note" id="note" aria-live="polite"></p>
+</div>
+<div class="right">
+<div class="stats">
+<div><div class="lbl">Leverage</div><div class="v hot" id="lev">1.00x</div></div>
+<div><div class="lbl">Transactions</div><div class="v" id="txs">0</div></div>
+<div><div class="lbl" id="passlbl">Loop passes</div><div class="v" id="passes">0</div></div>
+</div>
+<div class="row"><span class="lbl">Collateral</span><span class="amt" id="cval">$0</span></div>
+<div class="track" id="ctrack"></div>
+<div class="row"><span class="lbl">Debt</span><span class="amt" id="dval">$0</span></div>
+<div class="track" id="dtrack"></div>
+<div class="scale" id="scale"></div>
+<div class="key"><span><i style="background:#1b1a1a"></i>Deposit</span><span><i style="background:#ff5b30"></i>Bought with loans</span><span><i style="background:#65a5d5"></i>Borrowed</span></div>
+<div class="log" id="logbox"><ol id="log"></ol></div>
+</div>
+</div>
+</div></div>
+<script>
+(function(){
+var LTV=0.8,DEP=10000,MAXL=1/(1-LTV),SM=5,target=3;
+var $=function(id){return document.getElementById(id)};
+var mode='manual',stage='build',coll=[],debt=[],tx=0,phase=0,u=0,amt=0,busy=false,items=[],bPass=0,uPass=0;
+function fmt(n){return '$'+Math.round(n).toLocaleString('en-US')}
+function sum(a){return a.reduce(function(s,x){return s+x},0)}
+function lev(){return coll.length?sum(coll)/DEP:1}
+function built(){return lev()>=target-0.005&&(mode==='atomic'||phase===1)}
+function take(arr,v){while(v>0.01&&arr.length){var l=arr.length-1;if(arr[l]<=v+0.01){v-=arr[l];arr.pop()}else{arr[l]-=v;v=0}}}
+function render(){
+  var c=sum(coll),d=sum(debt),unit=DEP*SM;
+  $('ctrack').innerHTML=coll.map(function(v,i){return '<div class="sg '+(i?'c':'c0')+'" style="width:'+v/unit*100+'%"></div>'}).join('')+'<div class="cap" style="left:'+MAXL/SM*100+'%"></div>';
+  $('dtrack').innerHTML=debt.map(function(v){return '<div class="sg d" style="width:'+v/unit*100+'%"></div>'}).join('');
+  $('scale').innerHTML=[0,1,2,3,4,5].map(function(x){return '<span style="left:'+Math.min(97,Math.max(2,x/SM*100))+'%">'+(x?x+'x':'0')+'</span>'}).join('');
+  $('lev').textContent=stage==='closed'?'Closed':lev().toFixed(2)+'x';
+  $('txs').textContent=tx;
+  $('passlbl').textContent=stage==='build'?'Loop passes':'Unwind passes';
+  $('passes').textContent=stage==='build'?bPass:uPass;
+  $('cval').textContent=fmt(c);$('dval').textContent=fmt(d);
+  $('log').innerHTML=items.length?items.map(function(x){
+    if(x.div)return '<li class="div">'+x.div+'</li>';
+    if(x.bundle)return '<li class="bundle"><b>Tx '+x.n+' · one atomic bundle</b>'+x.steps.map(function(s,i){return '<span class="'+(i<x.lit?'on':'')+'">'+(i<x.lit?'✓':'○')+' '+s+'</span>'}).join('')+'</li>';
+    return '<li class="'+(x.top?'top-up':'')+'"><span class="n">Tx '+x.n+'</span><span>'+x.t+'</span></li>';
+  }).join(''):'<li class="empty">'+(mode==='manual'?'Press Next step to make your first deposit.':'Press Execute to open the whole position at once.')+'</li>';
+  $('logbox').scrollTop=$('logbox').scrollHeight;
+  var ready=stage==='build'&&built(),closed=stage==='closed';
+  $('go').disabled=busy||closed;$('auto').disabled=busy||closed;
+  $('auto').hidden=mode==='atomic';
+  $('go').textContent=mode==='manual'?(ready?'Start unwind':'Next step'):(ready?'Close position':'Execute');
+  $('auto').textContent=stage==='build'&&!ready?'Play to 3x':'Play to exit';
+  $('reset').style.gridColumn=mode==='atomic'?'1/-1':'';
+}
+function note(t){$('note').textContent=t}
+function add(t,top){tx++;items.push({n:tx,t:t,top:top})}
+function buildStep(){
+  var c=sum(coll),d=sum(debt);
+  if(phase===0){coll.push(DEP);add('Deposit '+fmt(DEP)+' as collateral');note('Collateral posted. Now borrow against it.');phase=1}
+  else if(phase===1){var room=c*LTV-d,need=DEP*target-c,top=need<room-0.5;amt=Math.min(room,need);debt.push(amt);
+    if(top){add('Top-up borrow: '+fmt(amt)+' to land on 3x',true);note('A full 80% borrow ('+fmt(room)+') would overshoot to '+((c+room)/DEP).toFixed(2)+'x, so this pass borrows only '+fmt(amt)+'.')}
+    else{add('Borrow '+fmt(amt)+' of stablecoins');note('Borrowed. The loan sits idle until it buys more of the asset.')}
+    phase=2}
+  else if(phase===2){add('Swap '+fmt(amt)+' into the asset');note('Swapped. Price can move between each of these transactions.');phase=3}
+  else{coll.push(amt);add('Deposit the new '+fmt(amt));phase=1;bPass++;
+    note(built()?'Open at 3x after '+tx+' transactions. Press Start unwind to get back out.':'Pass complete at '+lev().toFixed(2)+'x. Each pass adds 80% of the last.')}
+}
+function unwindStep(){
+  var c=sum(coll),d=sum(debt);
+  if(stage==='build'){stage='unwind';items.push({div:'Unwind'})}
+  if(u===0){
+    if(d<0.5){add('Withdraw your '+fmt(c)+'. Closed');coll=[];stage='closed';note('Closed after '+tx+' transactions: '+(tx-13)+' to get out, the same as it took to get in.');return}
+    var max=c-d/LTV;amt=Math.min(max,d);take(coll,amt);
+    if(amt<max-0.5){add('Withdraw '+fmt(amt)+' to clear the last debt',true);note('Only '+fmt(d)+' of debt is left, so this withdrawal stops there.')}
+    else{add('Withdraw '+fmt(amt)+', the most the 80% limit allows');note('You can only take out what keeps the loan under 80% of the collateral.')}
+    u=1}
+  else if(u===1){add('Swap '+fmt(amt)+' into stablecoins');note('Swapped. The stablecoins sit idle until they repay the loan.');u=2}
+  else{take(debt,amt);add('Repay '+fmt(amt)+' of debt');u=0;uPass++;var left=sum(debt);
+    note(left<0.5?'Debt repaid. One more step returns your deposit.':fmt(left)+' of debt left. Each repayment frees more room, so passes get larger.')}
+}
+function step(){if(stage==='build'&&!built())buildStep();else unwindStep();render()}
+function wait(ms){return new Promise(function(r){setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?0:ms)})}
+async function play(){busy=true;render();
+  var goal=stage==='build'&&!built()?built:function(){return stage==='closed'};
+  if(phase===0&&stage==='build')step();
+  while(!goal()){step();busy=true;render();await wait(380)}
+  busy=false;render()}
+async function bundle(steps,fx,done){busy=true;tx++;var b={bundle:true,n:tx,steps:steps,lit:0};items.push(b);render();
+  for(var i=1;i<=steps.length;i++){await wait(380);b.lit=i;if(fx[i])fx[i]();render()}
+  busy=false;note(done);render()}
+function atomicOpen(){var loan=DEP*(target-1);note('Opening in one transaction…');
+  bundle(['Flash-borrow '+fmt(loan),'Swap '+fmt(DEP+loan)+' into the asset','Deposit '+fmt(DEP*target)+' as collateral','Borrow '+fmt(loan)+' against it','Repay the flash loan'],
+    {3:function(){coll=[DEP,loan]},4:function(){debt=[loan]}},'Open at 3x in one transaction. Press Close position to unwind it the same way.')}
+function atomicClose(){var d=sum(debt),c=sum(coll);stage='unwind';items.push({div:'Unwind'});note('Closing in one transaction…');
+  bundle(['Flash-borrow '+fmt(d),'Repay the '+fmt(d)+' loan','Withdraw all '+fmt(c),'Swap '+fmt(d)+' to repay the flash loan','Return '+fmt(c-d)+' to your wallet'],
+    {2:function(){debt=[]},3:function(){coll=[]},5:function(){stage='closed'}},'Closed in one transaction: two in total. If any step failed, the whole bundle would revert.')}
+function reset(){coll=[];debt=[];tx=0;phase=0;u=0;bPass=0;uPass=0;stage='build';items=[];busy=false;note('');render()}
+$('go').onclick=function(){if(busy)return;if(mode==='manual')step();else if(stage==='build'&&!built())atomicOpen();else atomicClose()};
+$('auto').onclick=function(){if(!busy)play()};
+$('reset').onclick=reset;
+function setMode(m){mode=m;$('mManual').setAttribute('aria-pressed',m==='manual');$('mAtomic').setAttribute('aria-pressed',m==='atomic');reset()}
+$('mManual').onclick=function(){setMode('manual')};$('mAtomic').onclick=function(){setMode('atomic')};
+function fit(){var k=Math.min(innerWidth/640,innerHeight/480);$('stage').style.transform='scale('+k+')'}
+addEventListener('resize',fit);fit();
+reset();while(!built())buildStep();render();
+})();
+</script>
+</body>
+</html>
